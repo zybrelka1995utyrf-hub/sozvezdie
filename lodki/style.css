@@ -1,0 +1,22 @@
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#16203f;color:#fdf1e0;font:17px/1.5 Philosopher,Georgia,serif}
+#film{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#intro{position:fixed;inset:0 0 auto;padding:max(9vh,40px) 24px 0;text-align:center;transition:opacity 1.6s,visibility 1.6s;pointer-events:none;text-shadow:0 1px 14px rgba(12,18,42,.8)}
+#intro.gone{opacity:0;visibility:hidden}
+h1{margin:0;font-weight:400;font-size:clamp(40px,8vw,76px);line-height:1.1;text-wrap:balance}
+p{margin:12px auto 22px;max-width:30em;text-wrap:balance}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+#go{pointer-events:auto;min-height:52px;padding:0 34px;border-radius:26px;background:#fbe3bd;color:#3a3048;font-size:20px;text-shadow:none;transition:background .3s}
+#go:hover{background:#fff0d6}
+button:focus-visible{outline:3px solid #fbe3bd;outline-offset:3px}
+#bar{position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));display:flex;gap:6px;transition:opacity 1s}
+#bar[hidden]{display:none}
+#bar.idle:not(:focus-within){opacity:0}
+#bar button{width:46px;height:46px;border-radius:50%;padding:12px;background:rgba(28,27,52,.5)}
+#bar button:hover{background:rgba(28,27,52,.75)}
+svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#pause .b,#pause[aria-pressed=true] .a,[aria-pressed=true] .off{display:none}
+#pause[aria-pressed=true] .b{display:block}
+@media (max-height:460px){#intro{padding-top:18px}h1{font-size:36px}p{margin:4px auto 10px}}
+@media (prefers-reduced-motion:reduce){#intro,#bar{transition:none}}
