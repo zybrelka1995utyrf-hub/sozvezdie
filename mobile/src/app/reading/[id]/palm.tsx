@@ -7,6 +7,7 @@ import { Markdown } from '@/components/ai/Markdown';
 import { AiBadge, DemoNote, fmtAt } from '@/components/ai/AiBadge';
 import { PalmDiagram } from '@/components/ai/PalmDiagram';
 import { PalmLines } from '@/components/ai/PalmLines';
+import { PalmTraceEditor } from '@/components/ai/PalmTraceEditor';
 import { useReading } from '@/hooks/useReading';
 import { latestPalm, newId, useAiHistory, type PalmRecord } from '@/storage/aiHistory';
 import { errorText, useAi } from '@/lib/ai/AiProvider';
@@ -15,7 +16,7 @@ import { buildAiContext } from '@/lib/ai/context';
 import type { Photo } from '@/lib/ai/images';
 import { PhotoButton } from '@/components/PhotoButton';
 import { loadPixels } from '@/lib/palmPixels';
-import { compareHands, detectPalm, toTrace, type PalmDetection, type PalmTrace } from '@/engine/palmVision';
+import { answersFromTrace, compareHands, detectPalm, toTrace, type PalmDetection, type PalmTrace } from '@/engine/palmVision';
 import { PALM_QUESTIONS, buildPalmReading, isCompletePalm, palmMarkdown, parsePalmMarkup, type PalmAnswers, type PalmKey } from '@/engine/palm';
 import { C, R } from '@/theme';
 
@@ -58,6 +59,8 @@ export default function PalmScreen() {
   const [det, setDet] = useState<{ dominant?: Detect; other?: Detect }>({});
   /** Линии, найденные на фото, — переходят в разбор, если разметку подтверждают или правят */
   const [autoTrace, setAutoTrace] = useState<PalmTrace | null>(null);
+  /** Открыт экран «обвести линии пальцем» для ведущей руки */
+  const [tracing, setTracing] = useState(false);
   const abort = useRef<AbortController | null>(null);
   useEffect(() => () => abort.current?.abort(), []);
 
@@ -117,6 +120,24 @@ export default function PalmScreen() {
       setPhotos((p) => ({ ...p, [slot]: r.photo }));
       void detect(slot, r.photo);
     }
+  };
+
+  /** Схема для обведения: найденные линии или, если ладонь не распознана, примерная рамка ладони */
+  const traceForEdit = (): PalmTrace | null => {
+    const ph = photos.dominant;
+    const x = det.dominant;
+    if (!ph || !x || x.busy) return null;
+    if (x.trace) return x.trace;
+    return { aspect: (ph.width || 3) / (ph.height || 4), palm: { x0: 0.15, y0: 0.4, x1: 0.85, y1: 0.95 }, thumbSide: dominant === 'left' ? 'left' : 'right', lines: [] };
+  };
+
+  const traced = (t: PalmTrace) => {
+    setTracing(false);
+    const x = det.dominant;
+    if (!x || x.busy) return;
+    const base = x.d.ok ? x.d.answers : {};
+    const answers2 = answersFromTrace(t, base);
+    setDet((s) => ({ ...s, dominant: { busy: false, d: { ...x.d, ok: true, reason: undefined, lines: t.lines, answers: answers2 }, trace: t } }));
   };
 
   const ready = (slot: Slot) => {
@@ -333,6 +354,7 @@ export default function PalmScreen() {
                     x={det[slot]}
                     main={slot === 'dominant'}
                     onZoom={() => setZoom(ph.uri)}
+                    onTrace={slot === 'dominant' ? () => setTracing(true) : undefined}
                   />
                 ) : (
                   <View style={{ alignItems: 'center', paddingVertical: 8 }}>
@@ -585,6 +607,10 @@ export default function PalmScreen() {
       </P>
       <Disclaimer />
 
+      {tracing && photos.dominant && traceForEdit() && (
+        <PalmTraceEditor visible uri={photos.dominant.uri} trace={traceForEdit()!} onDone={traced} onCancel={() => setTracing(false)} />
+      )}
+
       <Modal visible={!!zoom} transparent animationType="fade" onRequestClose={() => setZoom(null)}>
         <Pressable onPress={() => setZoom(null)} style={{ flex: 1, backgroundColor: 'rgba(5,4,14,0.96)', justifyContent: 'center', padding: 12 }} accessibilityLabel="Закрыть фото">
           {zoom && <Image source={{ uri: zoom }} style={{ width: '100%', height: '88%' }} contentFit="contain" />}
@@ -596,7 +622,7 @@ export default function PalmScreen() {
 }
 
 /** Фото с результатом распознавания: линии поверх фото, ожидание или причина неудачи */
-function PhotoResult({ ph, x, main, onZoom }: { ph: Photo; x?: Detect; main: boolean; onZoom: () => void }) {
+function PhotoResult({ ph, x, main, onZoom, onTrace }: { ph: Photo; x?: Detect; main: boolean; onZoom: () => void; onTrace?: () => void }) {
   const ok = x && !x.busy && x.d.ok && x.trace ? { d: x.d, trace: x.trace } : null;
   return (
     <View style={{ gap: 8 }}>
@@ -617,11 +643,19 @@ function PhotoResult({ ph, x, main, onZoom }: { ph: Photo; x?: Detect; main: boo
         <View style={{ gap: 4, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: C.gold }}>
           <Text style={{ color: C.goldLight, fontWeight: '700' }}>Линии не распознались</Text>
           <P small>{x.error ?? x.d.reason}</P>
-          <P small muted>Переснимите по советам выше или отметьте линии сами по схемам.</P>
+          <P small muted>Переснимите по советам выше или обведите линии пальцем прямо на фото.</P>
         </View>
       )}
       {ok && !main && <Text style={{ color: C.muted, fontSize: 13 }}>Линии найдены — сравню с ведущей рукой.</Text>}
       {ok && main && !ok.d.fingersFound && <Text style={{ color: C.muted, fontSize: 12 }}>Пальцы видны не целиком — форму руки лучше проверить в разметке.</Text>}
+      {x && !x.busy && onTrace && (
+        <Button
+          title={ok && ok.trace.lines.length >= 3 ? 'Поправить линии пальцем' : 'Обвести линии пальцем'}
+          icon="✎"
+          variant={ok && ok.trace.lines.length >= 3 ? 'ghost' : 'primary'}
+          onPress={onTrace}
+        />
+      )}
       {ok && main && (
         <Text onPress={onZoom} style={{ color: C.muted, fontSize: 12 }} accessibilityRole="button">
           Открыть фото без линий ⤢
