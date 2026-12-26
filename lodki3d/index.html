@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Лодки к замку 3D</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:search" content="Бесконечный спокойный 3D-мультик на русском по мотивам истории о юном волшебнике: ночью первокурсники плывут в лодках с фонарями по озеру к замку на скале. Отражения в воде, туман, луна, олень из света, волшебная музыка. Камеру можно вращать, картинка откликается на касания. Wizard school castle lake night 3D WebGL relax.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Philosopher:wght@400;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="film" tabindex="-1" role="img" aria-label="3D-мультик: ночью ученики плывут в лодках с фонарями к замку на скале"></canvas>
+<div id="edge"></div>
+<main id="intro">
+  <h1>Лодки к замку</h1>
+  <p id="note">Ночное озеро в 3D, мультик без конца по мотивам «Гарри Поттера». Проведите по экрану, чтобы осмотреться.</p>
+  <button id="go" disabled>Готовим озеро…</button>
+</main>
+<nav id="bar" aria-label="Управление" hidden>
+  <button id="pause" aria-label="Пауза" aria-pressed="false" title="Пауза"><svg viewBox="0 0 24 24"><path class="a" d="M8 6v12M16 6v12"/><path class="b" d="M8 5.5v13l10.5-6.5z"/></svg></button>
+  <button id="music" aria-label="Музыка" aria-pressed="true" title="Музыка"><svg viewBox="0 0 24 24"><path d="M9 17V6l10-2v11"/><circle cx="6.5" cy="17" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/><path class="off" d="M4 4l16 16"/></svg></button>
+  <button id="nature" aria-label="Звуки озера" aria-pressed="true" title="Звуки озера"><svg viewBox="0 0 24 24"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 16c3-3 6-3 9 0s6 3 9 0"/><path class="off" d="M4 4l16 16"/></svg></button>
+  <button id="full" aria-label="Во весь экран" title="Во весь экран"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+</nav>
+<script src="app.js"></script>
+</body>
+</html>
