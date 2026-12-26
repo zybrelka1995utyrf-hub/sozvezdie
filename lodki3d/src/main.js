@@ -31,7 +31,7 @@ function moveCamera(dt) {
 function size() { const W = innerWidth, H = innerHeight, a = W / H; R.setPixelRatio(Math.max(.5, Math.min(small ? 1.6 : 2, devicePixelRatio || 1) * quality)); R.setSize(W, H, false); comp.setPixelRatio(R.getPixelRatio()); comp.setSize(W, H); camera.aspect = a; const f = 42; camera.fov = a < 1 ? clamp(2 * Math.atan(Math.tan(23 * Math.PI / 180) / a) * 180 / Math.PI, f, 68) : f; camera.updateProjectionMatrix(); }
 function update(dt) {
   clock += dt; world.update(started ? dt : dt * .35, SPEED); if (started) { if ((nextStag -= dt) < 0 && world.fogK < .4 && cam.k === 1 && !SHOTS[cam.i].far) { nextStag = 70 + Math.random() * 40; callStag(); } if ((nextHop -= dt) < 0) { nextHop = 45 + Math.random() * 40; boats.hop ??= 0; } if (!calm && world.fogK < .3 && Math.random() < dt / 40) world.meteor(); }
-  const at = stag.update(dt, world, SPEED); boats.update(dt, clock, at ? .8 * ss(0, 3, stag.t) : world.reveal, at); castle.update(dt, clock); castle.group.position.z = -285 + 14 * Math.sin(clock * .012); sound.env = { wind: .05 + world.fogK * .12 }; moveCamera(dt);
+  const at = stag.update(dt, world, SPEED); boats.update(dt, clock, at ? .8 * ss(0, 3, stag.t) : world.reveal, at); castle.update(dt, clock); castle.group.position.z = -285 + 14 * Math.sin(clock * .012); for (const p of [...Object.values(boats.kids), boats.giant]) p.detail(camera.position, quality < .7 ? .7 : 1); sound.env = { wind: .05 + world.fogK * .12 }; moveCamera(dt);
 }
 function callStag() { stag.start(); sound.fx('magic'); if (![0, 2, 5].includes(cam.i)) goShot(0); else cam.extra = 24; }
 
@@ -55,7 +55,7 @@ function controls() {
 }
 function boot() {
   try { R = new T.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' }); } catch { $('go').hidden = true; $('note').textContent = 'Этот браузер не смог включить 3D. Попробуйте другой браузер или включите аппаратное ускорение.'; return; }
-  R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.25; R.shadowMap.enabled = !small; R.shadowMap.type = T.PCFShadowMap; scene = new T.Scene(); camera = new T.PerspectiveCamera(42, 1, .25, 2200); castle = new Castle(); castle.group.position.set(10, 0, -285); scene.add(castle.group); world = new World(scene, castle, small); boats = new Boats(scene); stag = new Stag(scene);
+  R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.25; R.shadowMap.enabled = !small; R.shadowMap.type = T.PCFShadowMap; scene = new T.Scene(); camera = new T.PerspectiveCamera(42, 1, .25, 2200); castle = new Castle(); castle.group.position.set(10, 0, -285); scene.add(castle.group); world = new World(scene, castle, small); boats = new Boats(scene); stag = new Stag(scene); world.skip.push(...Object.values(boats.kids).map(k => k.hair), boats.giant.hair);
   const rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: small ? 2 : 4 }); comp = new EffectComposer(R, rt); comp.addPass(new RenderPass(scene, camera)); bloom = new UnrealBloomPass(new T.Vector2(256, 256), .5, .65, .82); comp.addPass(bloom); comp.addPass(new OutputPass()); size(); controls(); const [p, l] = sample(SHOTS[0], 0); cam.pos.copy(p); cam.look.copy(l); update(0); comp.render(); $('go').disabled = false; $('go').textContent = 'Отплыть'; requestAnimationFrame(frame);
   window.film = { T, R, world, castle, boats, stag, sound, cam, drag, SHOTS, comp, scene, camera, update, tap, goShot, callStag, stop: () => { paused = true; }, begin: () => { started = true; }, q: () => quality, V }; // для проверок
 }
